@@ -1,0 +1,112 @@
+-- Delta Script для торговли оружием
+-- С разрешения разработчика
+
+local player = game.Players.LocalPlayer
+local gui = Instance.new("ScreenGui")
+local frame = Instance.new("Frame")
+local listBox = Instance.new("ScrollingFrame")
+local tradeBtn = Instance.new("TextButton")
+local targetInput = Instance.new("TextBox")
+
+-- Настройка интерфейса
+gui.Name = "TradeGUI"
+gui.Parent = player:WaitForChild("PlayerGui")
+
+frame.Size = UDim2.new(0, 400, 0, 500)
+frame.Position = UDim2.new(0.5, -200, 0.5, -250)
+frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+frame.BackgroundTransparency = 0.1
+frame.Active = true
+frame.Draggable = true
+frame.Parent = gui
+
+-- Заголовок
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 30)
+title.Text = "⚔️ Trade Weapons ⚔️"
+title.TextColor3 = Color3.fromRGB(255, 200, 0)
+title.BackgroundTransparency = 1
+title.Font = Enum.Font.GothamBold
+title.TextSize = 20
+title.Parent = frame
+
+-- Поле для ввода имени
+targetInput.Size = UDim2.new(0.8, 0, 0, 30)
+targetInput.Position = UDim2.new(0.1, 0, 0, 35)
+targetInput.PlaceholderText = "Введите имя игрока"
+targetInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+targetInput.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+targetInput.Font = Enum.Font.Gotham
+targetInput.TextSize = 16
+targetInput.Parent = frame
+
+-- Список оружия
+listBox.Size = UDim2.new(0.9, 0, 0, 350)
+listBox.Position = UDim2.new(0.05, 0, 0, 75)
+listBox.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+listBox.Parent = frame
+
+-- Загрузка оружия из инвентаря
+local weapons = {}
+for _, tool in pairs(player.Backpack:GetChildren()) do
+    if tool:IsA("Tool") then
+        table.insert(weapons, tool.Name)
+    end
+end
+
+for _, tool in pairs(player.Character:GetChildren()) do
+    if tool:IsA("Tool") and not table.find(weapons, tool.Name) then
+        table.insert(weapons, tool.Name)
+    end
+end
+
+-- Создание кнопок для каждого оружия
+local yOffset = 0
+for _, weaponName in pairs(weapons) do
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, -10, 0, 30)
+    btn.Position = UDim2.new(0, 5, 0, yOffset)
+    btn.Text = "➕ " .. weaponName
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+    btn.Font = Enum.Font.Gotham
+    btn.TextSize = 14
+    btn.Parent = listBox
+    
+    btn.MouseButton1Click:Connect(function()
+        -- Отправка запроса на добавление оружия в трейд
+        game:GetService("ReplicatedStorage"):WaitForChild("TradeEvent"):FireServer(weaponName)
+        btn.Text = "✅ " .. weaponName
+        btn.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
+    end)
+    
+    yOffset = yOffset + 35
+end
+
+-- Кнопка отправки трейда
+tradeBtn.Size = UDim2.new(0.8, 0, 0, 40)
+tradeBtn.Position = UDim2.new(0.1, 0, 0, 440)
+tradeBtn.Text = "🚀 Отправить трейд"
+tradeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+tradeBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+tradeBtn.Font = Enum.Font.GothamBold
+tradeBtn.TextSize = 18
+tradeBtn.Parent = frame
+
+tradeBtn.MouseButton1Click:Connect(function()
+    local target = targetInput.Text
+    if target ~= "" then
+        game:GetService("ReplicatedStorage"):WaitForChild("TradeRequest"):FireServer(target)
+        tradeBtn.Text = "✅ Отправлено!"
+        tradeBtn.BackgroundColor3 = Color3.fromRGB(0, 200, 0)
+    end
+end)
+
+-- Закрытие GUI по Escape
+game:GetService("UserInputService").InputBegan:Connect(function(input)
+    if input.KeyCode == Enum.KeyCode.Escape then
+        gui:Destroy()
+    end
+end)
+
+print("✅ Trade GUI загружен! Используй Escape для закрытия.")
